@@ -708,6 +708,23 @@ serve(async (req) => {
       `;
       html = emailShell("Welkom als beheerder", "Toegang tot het beperkt beheerpaneel", inviteBody);
       text = `Assalamu alaykum ${data.naam || ""},\n\nU bent aangesteld als beperkt beheerder voor Nahda Moskee Weert.\n\nE-mail: ${data.email}\nTijdelijk wachtwoord: ${data.password}\n\nLog in op: ${loginUrl}\n\nWijzig uw wachtwoord direct na de eerste keer inloggen.\n\nMet vriendelijke groet,\nStichting Islamitische Moskee Weert`;
+    } else if (type === "convert_committee_access_confirmation") {
+      to = data.email;
+      if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        throw new Error("Invalid recipient email");
+      }
+      subject = "Toegang tot het bekeerlingenportaal — Nahda Moskee Weert";
+      const portalUrl = "https://www.simweert.nl/bekeerlingen-portaal";
+      html = emailShell("Toegang tot het bekeerlingenportaal", "Uw toegang is uitgebreid", `
+        <p style="font-size:15px;line-height:1.6;">Assalamu alaykum ${esc(data.naam || "Youssra")},</p>
+        <p style="font-size:15px;line-height:1.6;">Je hebt vanaf nu ook toegang tot het bekeerlingenportaal van Nahda Moskee Weert. Daar kun je certificaten maken vanuit het kennismakingsformulier en het archief bekijken en beheren.</p>
+        <p style="font-size:15px;line-height:1.6;">Log in met je bestaande e-mailadres en wachtwoord. Je toegang voor het uploaden van preken blijft behouden.</p>
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${portalUrl}" style="display:inline-block;background:${BRAND.gold};color:${BRAND.brown};padding:14px 24px;border-radius:8px;text-decoration:none;font-weight:700;">Open het bekeerlingenportaal</a>
+        </div>
+        <p style="font-size:14px;line-height:1.6;">Met vriendelijke groet,<br>Namens Zakaria Achbib<br><strong>Nahda Moskee Weert</strong></p>
+      `);
+      text = `Assalamu alaykum ${data.naam || "Youssra"},\n\nJe hebt vanaf nu ook toegang tot het bekeerlingenportaal van Nahda Moskee Weert. Daar kun je certificaten maken vanuit het kennismakingsformulier en het archief bekijken en beheren.\n\nLog in met je bestaande e-mailadres en wachtwoord. Je toegang voor het uploaden van preken blijft behouden.\n\nOpen het bekeerlingenportaal: ${portalUrl}\n\nMet vriendelijke groet,\nNamens Zakaria Achbib\nNahda Moskee Weert`;
     } else if (type === "beheerder_access_fixed") {
       to = "ghanmi_32@hotmail.com";
       cc = "zakariaachbib@live.nl";
