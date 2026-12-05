@@ -312,6 +312,11 @@ function UploaderPanel() {
             <p className="text-xs text-muted-foreground">{user?.email}</p>
           </div>
           <div className="flex items-center gap-2">
+            {committeeTenant && (
+              <button onClick={() => setTab("bekeerlingen")} className="text-xs sm:text-sm px-3 py-2 rounded-lg bg-primary text-primary-foreground font-medium">
+                Bekeerlingen
+              </button>
+            )}
             <button onClick={() => setShowChangePwd(true)} className="flex items-center gap-1.5 text-xs sm:text-sm px-3 py-2 rounded-lg border border-border text-foreground hover:bg-muted">
               <KeyRound className="w-3.5 h-3.5" /> Wachtwoord
             </button>
