@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import tourMeeting from "@/assets/rondleiding-ontmoeting.webp.asset.json";
+import tourPrayerHall from "@/assets/rondleiding-gebedszaal.webp.asset.json";
 
 const timelineSteps = [
   { icon: Users, minutes: 5, key: "welcome" as const },
@@ -124,6 +126,31 @@ export default function Contact() {
             <p className="text-muted-foreground max-w-3xl mx-auto leading-relaxed">
               {t.contact.tourIntro}
             </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-5 sm:gap-8 mb-12">
+            {[
+              { image: tourMeeting, label: t.contact.timeline.presentation, alt: "Bezoekers maken tijdens een presentatie kennis met onze moskee", position: "object-center" },
+              { image: tourPrayerHall, label: t.contact.timeline.tour, alt: "Een groep bezoekers ontdekt de gebedszaal tijdens een rondleiding", position: "object-center" },
+            ].map(({ image, label, alt, position }, index) => (
+              <figure key={image.asset_id} className={cn("min-w-0", index === 1 && "sm:pt-6")}>
+                <div className="overflow-hidden rounded-lg border border-primary/20 bg-muted">
+                  <img
+                    src={image.url}
+                    alt={alt}
+                    width={1200}
+                    height={900}
+                    loading="lazy"
+                    decoding="async"
+                    className={cn("w-full aspect-[4/3] object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:hover:scale-[1.03]", position)}
+                  />
+                </div>
+                <figcaption className="flex items-center gap-3 pt-3 text-sm font-medium text-foreground">
+                  <span aria-hidden="true" className="h-px w-8 shrink-0 bg-primary" />
+                  {label}
+                </figcaption>
+              </figure>
+            ))}
           </div>
 
           {/* Highlights */}
