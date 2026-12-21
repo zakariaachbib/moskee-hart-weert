@@ -64,7 +64,7 @@ async function imageToJpeg(file: File): Promise<string> {
 }
 
 export async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasElement> {
-  const AR_SAMPLE = "تاريخ اعتناق الإسلام مكان الإزدياد الجنسية الإقامة العنوان الناطقة بالشهاة";
+  const AR_SAMPLE = "تاريخ اعتناق الإسلام مكان الإزدياد الجنسية الإقامة العنوان الناطقة بالشهادة";
   await Promise.all([
     document.fonts.load("120px 'Great Vibes'"), document.fonts.load("40px 'Times New Roman'"),
     document.fonts.load("40px 'Amiri'", AR_SAMPLE), document.fonts.load("bold 40px 'Amiri'", AR_SAMPLE),
@@ -87,7 +87,7 @@ export async function renderCertificate(f: Fields, female = false): Promise<HTML
     const [x, y, w, h] = [410 * s, 632 * s, 86 * s, 21 * s].map(Math.round);
     ctx.drawImage(bg, x, y - 234, w, h, x, y, w, h);
     ctx.font = arabic(13 * s); ctx.direction = "rtl"; ctx.textAlign = "center";
-    ctx.fillText("الناطقة بالشهاة", 454.5 * s, 646 * s);
+    ctx.fillText("الناطقة بالشهادة", 454.5 * s, 646 * s);
   }
   // Name
   const name = f.volledige_naam.trim();
