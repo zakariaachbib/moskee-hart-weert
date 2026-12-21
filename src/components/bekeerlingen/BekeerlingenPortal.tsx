@@ -63,13 +63,26 @@ async function imageToJpeg(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.85);
 }
 
-async function renderCertificate(f: Fields): Promise<HTMLCanvasElement> {
+async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasElement> {
   await Promise.all([document.fonts.load("120px 'Great Vibes'"), document.fonts.load("40px 'Times New Roman'")]).catch(() => {});
   const bg = await loadImage(certUrl);
   const W = bg.naturalWidth, H = bg.naturalHeight, s = W / PT_W;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
   ctx.drawImage(bg, 0, 0, W, H);
+  // These labels are baked into the background; replace them for every new PDF.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(471 * s, 562 * s, 68 * s, 15 * s);
+  if (female) ctx.fillRect(418 * s, 635 * s, 70 * s, 16 * s);
+  ctx.fillStyle = "#111111";
+  ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.fillText("مكان الإزدياد:", 536 * s, 574.5 * s);
+  if (female) {
+    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
+    ctx.textAlign = "center";
+    ctx.fillText("النطقة بالشهاة", 454 * s, 647 * s);
+  }
   ctx.fillStyle = "#111111"; ctx.textBaseline = "alphabetic";
   const fit = (text: string, font: (px: number) => string, size: number, maxW: number) => {
     let px = size * s; ctx.font = font(px);
@@ -128,8 +141,8 @@ async function renderCertificate(f: Fields): Promise<HTMLCanvasElement> {
   return c;
 }
 
-async function certificatePdf(f: Fields): Promise<Blob> {
-  const c = await renderCertificate(f);
+async function certificatePdf(f: Fields, female = false): Promise<Blob> {
+  const c = await renderCertificate(f, female);
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
   return pdf.output("blob");
@@ -141,6 +154,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [includeConversionDate, setIncludeConversionDate] = useState(false);
+  const [femaleCertificate, setFemaleCertificate] = useState(false);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [reading, setReading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -188,13 +202,13 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
 
   const doPreview = async () => {
     setBusy("preview");
-    try { setPreview((await renderCertificate(fields)).toDataURL("image/jpeg", 0.7)); } finally { setBusy(null); }
+    try { setPreview((await renderCertificate(fields, femaleCertificate)).toDataURL("image/jpeg", 0.7)); } finally { setBusy(null); }
   };
 
   const doDownload = async (f: Fields = fields) => {
     setBusy("download");
     try {
-      const blob = await certificatePdf(f);
+      const blob = await certificatePdf(f, femaleCertificate);
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Certificaat_${fileSafe(f.volledige_naam)}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } finally { setBusy(null); }
@@ -206,7 +220,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
     try {
       const stamp = Date.now(), base = fileSafe(fields.volledige_naam);
       const certPath = `${tenantId}/${stamp}-certificaat-${base}.pdf`;
-      const { error: e1 } = await supabase.storage.from("convert-certificates").upload(certPath, await certificatePdf(fields), { contentType: "application/pdf" });
+      const { error: e1 } = await supabase.storage.from("convert-certificates").upload(certPath, await certificatePdf(fields, femaleCertificate), { contentType: "application/pdf" });
       if (e1) throw e1;
       let formPath: string | null = null;
       if (formFile) {
@@ -219,7 +233,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
       const { error } = await supabase.from("convert_certificates" as any).insert({ ...(({ geboortedatum_ar, ...r }) => r)(fields), datum_bekering: fields.datum_bekering || null, tenant_id: tenantId, certificate_path: certPath, form_path: formPath, created_by: u.user?.id });
       if (error) throw error;
       toast.success("Certificaat opgeslagen in het archief.");
-      setFields(EMPTY); setFormFile(null); setPreview(null);
+      setFields(EMPTY); setFormFile(null); setPreview(null); setFemaleCertificate(false);
       setIncludeConversionDate(false);
       qc.invalidateQueries({ queryKey: ["convert-certificates", tenantId] });
     } catch (e: any) {
@@ -243,7 +257,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
 
   const toggleArchivePreview = async (row: any) => {
     if (archivePreview?.id === row.id) return setArchivePreview(null);
-    if (!row.geboortedatum && row.certificate_path) return openFile(row.certificate_path);
+    if (row.certificate_path) return openFile(row.certificate_path);
     setArchivePreviewBusy(row.id);
     try {
       const c = await renderCertificate({ ...EMPTY, ...row });
@@ -420,11 +434,15 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
 
         <div className="space-y-4">
           {field("volledige_naam", "Naam op certificaat *")}
+          <div className="flex items-center gap-2">
+            <Checkbox id="bk-female-certificate" checked={femaleCertificate} onCheckedChange={(checked) => { setFemaleCertificate(checked === true); setPreview(null); }} />
+            <Label htmlFor="bk-female-certificate">Certificaat voor een vrouw</Label>
+          </div>
           <div className="grid sm:grid-cols-2 gap-4">
             {field("geboortedatum", "Geboortedatum (dd/mm/jjjj)")}
             {field("geboortedatum_ar", "تاريخ الازدياد (هجري)", true)}
             {field("geboorteplaats", "Geboorteplaats")}
-            {field("geboorteplaats_ar", "مكان الازدياد", true)}
+            {field("geboorteplaats_ar", "مكان الإزدياد", true)}
             {field("nationaliteit", "Nationaliteit")}
             {field("nationaliteit_ar", "الجنسية", true)}
             {field("woonplaats", "Woonplaats")}
@@ -549,7 +567,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
                   <button onClick={() => toggleArchivePreview(r)} className="p-2 rounded-lg hover:bg-muted" title="Voorbeeld">
                     {archivePreviewBusy === r.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
                   </button>
-                  <button onClick={() => (!r.geboortedatum && r.certificate_path ? openFile(r.certificate_path) : doDownload(r))} className="p-2 rounded-lg hover:bg-muted" title="Downloaden"><Download className="w-4 h-4" /></button>
+                  <button onClick={() => (r.certificate_path ? downloadFile(r.certificate_path, `Certificaat_${fileSafe(r.volledige_naam)}`) : doDownload(r))} className="p-2 rounded-lg hover:bg-muted" title="Downloaden"><Download className="w-4 h-4" /></button>
                   <button onClick={() => setPrintFor(printFor === r.id ? null : r.id)} className="p-2 rounded-lg hover:bg-muted" title="Printverzoek mailen"><Mail className="w-4 h-4" /></button>
                   <button onClick={() => remove(r)} className="p-2 rounded-lg hover:bg-muted text-destructive" title="Verwijderen"><Trash2 className="w-4 h-4" /></button>
                 </div>
