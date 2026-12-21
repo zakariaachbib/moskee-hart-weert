@@ -63,81 +63,66 @@ async function imageToJpeg(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.85);
 }
 
-async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts.load("120px 'Great Vibes'"), document.fonts.load("40px 'Times New Roman'")]).catch(() => {});
+export async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasElement> {
+  const AR_SAMPLE = "تاريخ اعتناق الإسلام مكان الإزدياد الجنسية الإقامة العنوان الناطقة بالشهاة";
+  await Promise.all([
+    document.fonts.load("120px 'Great Vibes'"), document.fonts.load("40px 'Times New Roman'"),
+    document.fonts.load("40px 'Amiri'", AR_SAMPLE), document.fonts.load("bold 40px 'Amiri'", AR_SAMPLE),
+  ]).catch(() => {});
   const bg = await loadImage(certUrl);
   const W = bg.naturalWidth, H = bg.naturalHeight, s = W / PT_W;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
   ctx.drawImage(bg, 0, 0, W, H);
-  // These labels are baked into the background; replace them for every new PDF.
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(471 * s, 562 * s, 68 * s, 15 * s);
-  if (female) ctx.fillRect(418 * s, 635 * s, 70 * s, 16 * s);
-  ctx.fillStyle = "#111111";
-  ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
-  ctx.direction = "rtl"; ctx.textAlign = "right";
-  ctx.fillText("مكان الإزدياد:", 536 * s, 574.5 * s);
-  if (female) {
-    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
-    ctx.textAlign = "center";
-    ctx.fillText("الناطقة بالشهاة", 454 * s, 647 * s);
-  }
   ctx.fillStyle = "#111111"; ctx.textBaseline = "alphabetic";
+  // One Latin and one Arabic typeface for every field, so labels and values match.
+  const latin = (px: number, bold = false) => `${bold ? "bold " : ""}${px}px 'Times New Roman', Times, serif`;
+  const arabic = (px: number, bold = false) => `${bold ? "bold " : ""}${px}px 'Amiri', 'Times New Roman', serif`;
   const fit = (text: string, font: (px: number) => string, size: number, maxW: number) => {
     let px = size * s; ctx.font = font(px);
     while (ctx.measureText(text).width > maxW * s && px > 6 * s) { px -= s; ctx.font = font(px); }
   };
+  if (female) {
+    // Cover the printed male label with the clean background one pattern repeat above it.
+    const [x, y, w, h] = [410 * s, 632 * s, 86 * s, 21 * s].map(Math.round);
+    ctx.drawImage(bg, x, y - 234, w, h, x, y, w, h);
+    ctx.font = arabic(13 * s); ctx.direction = "rtl"; ctx.textAlign = "center";
+    ctx.fillText("الناطقة بالشهاة", 454.5 * s, 646 * s);
+  }
   // Name
   const name = f.volledige_naam.trim();
   if (name) {
     fit(name, (px) => `${px}px 'Great Vibes', cursive`, 64, 470);
     ctx.textAlign = "center"; ctx.direction = "ltr";
-    ctx.fillText(name, W / 2, 377 * s);
+    ctx.fillText(name, W / 2, 310 * s);
   }
   const residence = certificateResidence(f);
-  if (residence.isCity) {
-    // Replace only the printed address labels, leaving the rest of the template intact.
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(57 * s, 595 * s, 87 * s, 15 * s);
-    ctx.fillRect(497 * s, 595 * s, 45 * s, 15 * s);
-    ctx.fillStyle = "#111111";
-    ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
-    ctx.direction = "ltr"; ctx.textAlign = "left";
-    ctx.fillText("Woonplaats:", 60 * s, 607.5 * s);
-    ctx.direction = "rtl"; ctx.textAlign = "right";
-    ctx.fillText("مكان الإقامة:", 536 * s, 607.5 * s);
-  }
-  const rows: [string, string, number][] = [
-    [f.geboortedatum, f.geboortedatum_ar || toHijri(f.geboortedatum), 558],
-    [f.geboorteplaats, f.geboorteplaats_ar, 574.5],
-    [f.nationaliteit, f.nationaliteit_ar, 591],
-    [residence.nl || "", residence.ar || "", 607.5],
+  const conversionDate = conversionDateLabel(f.datum_bekering);
+  const rows: [string, string, string, string][] = [
+    ["Geboortedatum:", "تاريخ الازدياد:", f.geboortedatum, f.geboortedatum_ar || toHijri(f.geboortedatum)],
+    ["Geboorteplaats:", "مكان الإزدياد:", f.geboorteplaats, f.geboorteplaats_ar],
+    ["Nationaliteit:", "الجنسية:", f.nationaliteit, f.nationaliteit_ar],
+    residence.isCity
+      ? ["Woonplaats:", "مكان الإقامة:", residence.nl || "", residence.ar || ""]
+      : ["Adres:", "العنوان:", residence.nl || "", residence.ar || ""],
   ];
-  rows.forEach(([nl, ar, y], i) => {
-    const serif = (px: number) => `${px}px 'Times New Roman', Times, serif`;
-    if (nl) { fit(nl, serif, 12, 215); ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(nl, 150 * s, y * s); }
+  if (conversionDate) rows.push(["Datum bekering:", "تاريخ اعتناق الإسلام:", conversionDate, conversionDate]);
+  const SIZE = 13, GAP = 24, LEFT = 60, VALUE_LEFT = 168, RIGHT = 536, VALUE_RIGHT = 424;
+  const first = 548 - ((rows.length - 1) * GAP) / 2;
+  rows.forEach(([labelNl, labelAr, nl, ar], i) => {
+    const y = (first + i * GAP) * s;
+    ctx.direction = "ltr"; ctx.textAlign = "left";
+    ctx.font = latin(SIZE * s, true); ctx.fillText(labelNl, LEFT * s, y);
+    if (nl) { fit(nl, latin, SIZE, 138); ctx.fillText(nl, VALUE_LEFT * s, y); }
+    ctx.direction = "rtl"; ctx.textAlign = "right";
+    ctx.font = arabic(SIZE * s, true); ctx.fillText(labelAr, RIGHT * s, y);
     if (ar) {
-      const right = i === 3 && residence.isCity ? 440 : i === 3 ? 497 : 452;
-      fit(ar, serif, 12, i === 3 && !residence.isCity ? 135 : 95);
-      ctx.direction = hasArabic(ar) ? "rtl" : "ltr"; ctx.textAlign = "right";
-      ctx.fillText(ar, right * s, y * s);
+      const isArabic = hasArabic(ar);
+      fit(ar, isArabic ? arabic : latin, SIZE, 112);
+      ctx.direction = isArabic ? "rtl" : "ltr"; ctx.textAlign = "right";
+      ctx.fillText(ar, VALUE_RIGHT * s, y);
     }
   });
-  const conversionDate = conversionDateLabel(f.datum_bekering);
-  if (conversionDate) {
-    ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
-    ctx.direction = "ltr"; ctx.textAlign = "left";
-    ctx.fillText("Datum bekering:", 60 * s, 625 * s);
-    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
-    ctx.fillText(conversionDate, 170 * s, 625 * s);
-    ctx.direction = "rtl"; ctx.textAlign = "right";
-    fit("تاريخ اعتناق الإسلام:", (px) => `${px}px 'Times New Roman', Times, serif`, 12, 90);
-    ctx.fillText("تاريخ اعتناق الإسلام:", 536 * s, 625 * s);
-    ctx.direction = "ltr";
-    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
-    ctx.fillText(conversionDate, 438 * s, 625 * s);
-  }
   return c;
 }
 
