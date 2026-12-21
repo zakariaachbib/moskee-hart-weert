@@ -1,0 +1,3 @@
+ALTER TABLE public.convert_certificates ADD COLUMN woonplaats text, ADD COLUMN woonplaats_ar text, ADD COLUMN datum_bekering date;
+COMMENT ON COLUMN public.convert_certificates.adres IS 'Legacy address retained for previously archived certificates; new certificates use woonplaats.';
+COMMENT ON COLUMN public.convert_certificates.adres_ar IS 'Legacy address retained for previously archived certificates; new certificates use woonplaats_ar.';

@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { certificateResidence, conversionDateLabel } from "@/lib/convertCertificate";
 import { toast } from "sonner";
 import { Download, Eye, FileText, Loader2, Mail, Save, Search, Trash2, Upload, Award, FolderUp, CheckCircle2, AlertCircle, Paperclip } from "lucide-react";
 
@@ -34,8 +36,9 @@ type Fields = {
   voornaam: string; achternaam: string; volledige_naam: string; geboortedatum: string;
   geboorteplaats: string; geboorteplaats_ar: string; nationaliteit: string; nationaliteit_ar: string;
   adres: string; adres_ar: string; geboortedatum_ar?: string; email: string; telefoon: string;
+  woonplaats?: string; woonplaats_ar?: string; datum_bekering?: string;
 };
-const EMPTY: Fields = { voornaam: "", achternaam: "", volledige_naam: "", geboortedatum: "", geboorteplaats: "", geboorteplaats_ar: "", nationaliteit: "", nationaliteit_ar: "", adres: "", adres_ar: "", email: "", telefoon: "" };
+const EMPTY: Fields = { voornaam: "", achternaam: "", volledige_naam: "", geboortedatum: "", geboorteplaats: "", geboorteplaats_ar: "", nationaliteit: "", nationaliteit_ar: "", adres: "", adres_ar: "", woonplaats: "", woonplaats_ar: "", datum_bekering: "", email: "", telefoon: "" };
 
 const PT_W = 595.5;
 const loadImage = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -79,22 +82,49 @@ async function renderCertificate(f: Fields): Promise<HTMLCanvasElement> {
     ctx.textAlign = "center"; ctx.direction = "ltr";
     ctx.fillText(name, W / 2, 377 * s);
   }
+  const residence = certificateResidence(f);
+  if (residence.isCity) {
+    // Replace only the printed address labels, leaving the rest of the template intact.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(57 * s, 595 * s, 87 * s, 15 * s);
+    ctx.fillRect(497 * s, 595 * s, 45 * s, 15 * s);
+    ctx.fillStyle = "#111111";
+    ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
+    ctx.direction = "ltr"; ctx.textAlign = "left";
+    ctx.fillText("Woonplaats:", 60 * s, 607.5 * s);
+    ctx.direction = "rtl"; ctx.textAlign = "right";
+    ctx.fillText("مكان الإقامة:", 536 * s, 607.5 * s);
+  }
   const rows: [string, string, number][] = [
     [f.geboortedatum, f.geboortedatum_ar || toHijri(f.geboortedatum), 558],
     [f.geboorteplaats, f.geboorteplaats_ar, 574.5],
     [f.nationaliteit, f.nationaliteit_ar, 591],
-    [f.adres, f.adres_ar, 607.5],
+    [residence.nl || "", residence.ar || "", 607.5],
   ];
   rows.forEach(([nl, ar, y], i) => {
     const serif = (px: number) => `${px}px 'Times New Roman', Times, serif`;
     if (nl) { fit(nl, serif, 12, 215); ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(nl, 150 * s, y * s); }
     if (ar) {
-      const right = i === 3 ? 497 : 452;
-      fit(ar, serif, 12, i === 3 ? 135 : 95);
+      const right = i === 3 && residence.isCity ? 440 : i === 3 ? 497 : 452;
+      fit(ar, serif, 12, i === 3 && !residence.isCity ? 135 : 95);
       ctx.direction = hasArabic(ar) ? "rtl" : "ltr"; ctx.textAlign = "right";
       ctx.fillText(ar, right * s, y * s);
     }
   });
+  const conversionDate = conversionDateLabel(f.datum_bekering);
+  if (conversionDate) {
+    ctx.font = `bold ${12 * s}px 'Times New Roman', Times, serif`;
+    ctx.direction = "ltr"; ctx.textAlign = "left";
+    ctx.fillText("Datum bekering:", 60 * s, 625 * s);
+    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
+    ctx.fillText(conversionDate, 170 * s, 625 * s);
+    ctx.direction = "rtl"; ctx.textAlign = "right";
+    fit("تاريخ اعتناق الإسلام:", (px) => `${px}px 'Times New Roman', Times, serif`, 12, 90);
+    ctx.fillText("تاريخ اعتناق الإسلام:", 536 * s, 625 * s);
+    ctx.direction = "ltr";
+    ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
+    ctx.fillText(conversionDate, 438 * s, 625 * s);
+  }
   return c;
 }
 
@@ -110,6 +140,7 @@ const fileSafe = (s: string) => (s || "certificaat").replace(/[^\w-]+/g, "_").sl
 export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const [fields, setFields] = useState<Fields>(EMPTY);
+  const [includeConversionDate, setIncludeConversionDate] = useState(false);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [reading, setReading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -148,7 +179,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
       const dataUrl = isPdf ? (await readDataUrl(file)).replace(/^data:[^;]*;/, "data:application/pdf;") : await imageToJpeg(file);
       const { data, error } = await supabase.functions.invoke("extract-intake-form", { body: { file: dataUrl, filename: file.name } });
       if (error || data?.error) throw new Error(data?.error || error?.message);
-      setFields({ ...EMPTY, ...data, geboortedatum_ar: toHijri(data.geboortedatum || ""), adres_ar: data.adres || data.adres_ar || "" });
+      setFields({ ...EMPTY, ...data, geboortedatum_ar: toHijri(data.geboortedatum || ""), datum_bekering: includeConversionDate ? fields.datum_bekering : "" });
       toast.success("Formulier uitgelezen — controleer de gegevens.");
     } catch (e: any) {
       setReadError(e.message || "Uitlezen mislukt");
@@ -185,10 +216,11 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
         if (e2) throw e2;
       }
       const { data: u } = await supabase.auth.getUser();
-      const { error } = await supabase.from("convert_certificates" as any).insert({ ...(({ geboortedatum_ar, ...r }) => r)(fields), tenant_id: tenantId, certificate_path: certPath, form_path: formPath, created_by: u.user?.id });
+      const { error } = await supabase.from("convert_certificates" as any).insert({ ...(({ geboortedatum_ar, ...r }) => r)(fields), datum_bekering: fields.datum_bekering || null, tenant_id: tenantId, certificate_path: certPath, form_path: formPath, created_by: u.user?.id });
       if (error) throw error;
       toast.success("Certificaat opgeslagen in het archief.");
       setFields(EMPTY); setFormFile(null); setPreview(null);
+      setIncludeConversionDate(false);
       qc.invalidateQueries({ queryKey: ["convert-certificates", tenantId] });
     } catch (e: any) {
       toast.error("Opslaan mislukt: " + e.message);
@@ -336,7 +368,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
   );
 
   const btn = "flex items-center justify-center gap-1.5 text-sm px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted disabled:opacity-50";
-  const filtered = archive.filter((r) => !search.trim() || `${r.volledige_naam} ${r.geboortedatum} ${r.adres}`.toLowerCase().includes(search.toLowerCase()));
+  const filtered = archive.filter((r) => !search.trim() || `${r.volledige_naam} ${r.geboortedatum} ${r.woonplaats || r.adres || ""}`.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="space-y-8">
@@ -395,10 +427,20 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
             {field("geboorteplaats_ar", "مكان الازدياد", true)}
             {field("nationaliteit", "Nationaliteit")}
             {field("nationaliteit_ar", "الجنسية", true)}
-            {field("adres", "Adres")}
-            {field("adres_ar", "العنوان", true)}
+            {field("woonplaats", "Woonplaats")}
+            {field("woonplaats_ar", "مكان الإقامة", true)}
             {field("email", "E-mail (niet op certificaat)")}
             {field("telefoon", "Telefoon (niet op certificaat)")}
+          </div>
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <Checkbox id="bk-include-conversion" checked={includeConversionDate} onCheckedChange={(checked) => { setIncludeConversionDate(checked === true); if (checked !== true) set("datum_bekering", ""); }} />
+              <Label htmlFor="bk-include-conversion">Datum bekering op certificaat</Label>
+            </div>
+            {includeConversionDate && <div className="space-y-1.5 max-w-xs">
+              <Label htmlFor="bk-datum_bekering">Datum bekering</Label>
+              <Input id="bk-datum_bekering" type="date" value={fields.datum_bekering || ""} onChange={(e) => set("datum_bekering", e.target.value)} />
+            </div>}
           </div>
         </div>
 

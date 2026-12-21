@@ -596,6 +596,7 @@ export type Database = {
           certificate_path: string | null
           created_at: string
           created_by: string | null
+          datum_bekering: string | null
           email: string | null
           form_path: string | null
           geboortedatum: string | null
@@ -609,6 +610,8 @@ export type Database = {
           updated_at: string
           volledige_naam: string
           voornaam: string
+          woonplaats: string | null
+          woonplaats_ar: string | null
         }
         ComputedFields: never
         Insert: {
@@ -618,6 +621,7 @@ export type Database = {
           certificate_path?: string | null
           created_at?: string
           created_by?: string | null
+          datum_bekering?: string | null
           email?: string | null
           form_path?: string | null
           geboortedatum?: string | null
@@ -631,6 +635,8 @@ export type Database = {
           updated_at?: string
           volledige_naam: string
           voornaam?: string
+          woonplaats?: string | null
+          woonplaats_ar?: string | null
         }
         Update: {
           achternaam?: string
@@ -639,6 +645,7 @@ export type Database = {
           certificate_path?: string | null
           created_at?: string
           created_by?: string | null
+          datum_bekering?: string | null
           email?: string | null
           form_path?: string | null
           geboortedatum?: string | null
@@ -652,6 +659,8 @@ export type Database = {
           updated_at?: string
           volledige_naam?: string
           voornaam?: string
+          woonplaats?: string | null
+          woonplaats_ar?: string | null
         }
         Relationships: [
           {

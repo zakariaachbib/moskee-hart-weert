@@ -4,7 +4,7 @@ const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 const FIELDS = ['voornaam', 'achternaam', 'volledige_naam', 'geboortedatum', 'geboorteplaats', 'geboorteplaats_ar',
-  'nationaliteit', 'nationaliteit_ar', 'adres', 'adres_ar', 'email', 'telefoon'] as const
+  'nationaliteit', 'nationaliteit_ar', 'woonplaats', 'woonplaats_ar', 'email', 'telefoon'] as const
 
 const schema = {
   type: 'object',
@@ -29,9 +29,9 @@ Deno.serve(async (req) => {
 Lees de ingevulde gegevens uit. Regels:
 - volledige_naam: voornaam + tussenvoegsel + achternaam, met hoofdletters zoals een naam hoort (bijv. "Shurell Wilson").
 - geboortedatum: formaat DD-MM-JJJJ.
-- adres: straat + huisnummer, postcode en plaats op één regel, netjes gespeld (bijv. "Evertsenstraat 16, 6004 CJ Weert"). Verwijder stippellijnen en losse punten.
+- woonplaats: uitsluitend de woonplaats uit het adres (bijv. "Weert"); geen straat, huisnummer of postcode. Verwijder stippellijnen en losse punten. Als de woonplaats onbekend is, laat dit leeg.
 - nationaliteit: staat niet op het formulier; stel de meest waarschijnlijke voor (standaard "Nederlandse" als niets anders blijkt).
-- geboorteplaats_ar, nationaliteit_ar, adres_ar: de Arabische weergave (plaatsnaam fonetisch in Arabisch schrift, bijv. Weert = ويرت; Nederlandse = هولندية; adres fonetisch in Arabisch schrift met cijfers als westerse cijfers).
+- geboorteplaats_ar, nationaliteit_ar, woonplaats_ar: de Arabische weergave (plaatsnaam fonetisch in Arabisch schrift, bijv. Weert = ويرت; Nederlandse = هولندية). woonplaats_ar bevat uitsluitend de woonplaats, nooit een volledig adres.
 - Onbekend veld: lege string.`
 
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
