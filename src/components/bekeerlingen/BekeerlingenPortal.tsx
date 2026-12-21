@@ -82,13 +82,11 @@ export async function renderCertificate(f: Fields, female = false): Promise<HTML
     let px = size * s; ctx.font = font(px);
     while (ctx.measureText(text).width > maxW * s && px > 6 * s) { px -= s; ctx.font = font(px); }
   };
-  if (female) {
-    // Cover the printed male label with the clean background one pattern repeat above it.
-    const [x, y, w, h] = [410 * s, 632 * s, 86 * s, 21 * s].map(Math.round);
-    ctx.drawImage(bg, x, y - 234, w, h, x, y, w, h);
-    ctx.font = arabic(13 * s); ctx.direction = "rtl"; ctx.textAlign = "center";
-    ctx.fillText("الناطقة بالشهادة", 454.5 * s, 646 * s);
-  }
+  // Cover the printed label ("الناطق بالشهاد") with clean background one pattern repeat above it.
+  const [x, y, w, h] = [410 * s, 632 * s, 86 * s, 21 * s].map(Math.round);
+  ctx.drawImage(bg, x, y - 234, w, h, x, y, w, h);
+  ctx.font = arabic(13 * s); ctx.direction = "rtl"; ctx.textAlign = "center";
+  ctx.fillText(female ? "الناطقة بالشهادة" : "الناطق بالشهادة", 454.5 * s, 646 * s);
   // Name
   const name = f.volledige_naam.trim();
   if (name) {
