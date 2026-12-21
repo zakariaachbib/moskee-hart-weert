@@ -81,7 +81,7 @@ async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasE
   if (female) {
     ctx.font = `${12 * s}px 'Times New Roman', Times, serif`;
     ctx.textAlign = "center";
-    ctx.fillText("النطقة بالشهاة", 454 * s, 647 * s);
+    ctx.fillText("الناطقة بالشهاة", 454 * s, 647 * s);
   }
   ctx.fillStyle = "#111111"; ctx.textBaseline = "alphabetic";
   const fit = (text: string, font: (px: number) => string, size: number, maxW: number) => {
