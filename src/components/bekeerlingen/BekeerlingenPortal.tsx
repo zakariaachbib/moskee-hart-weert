@@ -104,7 +104,7 @@ export async function renderCertificate(f: Fields, female = false): Promise<HTML
       ? ["Woonplaats:", "مكان الإقامة:", residence.nl || "", residence.ar || ""]
       : ["Adres:", "العنوان:", residence.nl || "", residence.ar || ""],
   ];
-  if (conversionDate) rows.push(["Datum bekering:", "تاريخ اعتناق الإسلام:", conversionDate, conversionDate]);
+  if (conversionDate) rows.push(["Datum bekering:", "تاريخ اعتناق الإسلام:", conversionDate, toHijri(f.datum_bekering || "") || conversionDate]);
   const SIZE = 13, GAP = 24, LEFT = 60, VALUE_LEFT = 168, RIGHT = 536, VALUE_RIGHT = 424;
   const first = 548 - ((rows.length - 1) * GAP) / 2;
   rows.forEach(([labelNl, labelAr, nl, ar], i) => {
@@ -441,6 +441,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
             {includeConversionDate && <div className="space-y-1.5 max-w-xs">
               <Label htmlFor="bk-datum_bekering">Datum bekering</Label>
               <Input id="bk-datum_bekering" type="date" value={fields.datum_bekering || ""} onChange={(e) => set("datum_bekering", e.target.value)} />
+              {fields.datum_bekering && <p dir="rtl" className="text-sm text-muted-foreground">{toHijri(fields.datum_bekering)}</p>}
             </div>}
           </div>
         </div>
