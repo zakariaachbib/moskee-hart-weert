@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { certificateResidence, conversionDateLabel } from "./convertCertificate";
+import { certificateResidence, conversionDateLabel, certificateWitnesses } from "./convertCertificate";
 
 describe("certificate fields", () => {
+  it("provides two male witnesses by default", () => {
+    expect(certificateWitnesses()).toEqual([{ nl: "Getuige 1", ar: "شاهد ١" }, { nl: "Getuige 2", ar: "شاهد ٢" }]);
+  });
+  it("allows each witness to be female independently", () => {
+    expect(certificateWitnesses([true, false])).toEqual([{ nl: "Getuige 1", ar: "شاهدة ١" }, { nl: "Getuige 2", ar: "شاهد ٢" }]);
+    expect(certificateWitnesses([false, true])[1].ar).toBe("شاهدة ٢");
+  });
+  it("adds only one optional third witness", () => {
+    expect(certificateWitnesses([false, true, true], true)).toHaveLength(3);
+    expect(certificateWitnesses([false, true, true], true)[2].ar).toBe("شاهدة ٣");
+    expect(certificateWitnesses([false, true, true], false)).toHaveLength(2);
+  });
   it("shows conversion date only when supplied", () => {
     expect(conversionDateLabel(null)).toBe("");
     expect(conversionDateLabel("")).toBe("");

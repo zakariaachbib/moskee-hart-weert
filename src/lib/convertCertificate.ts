@@ -1,3 +1,10 @@
+export function certificateWitnesses(female: readonly boolean[] = [false, false], extra = false) {
+  return Array.from({ length: extra ? 3 : 2 }, (_, i) => ({
+    nl: `Getuige ${i + 1}`,
+    ar: `${female[i] ? "شاهدة" : "شاهد"} ${new Intl.NumberFormat("ar-u-nu-arab", { useGrouping: false }).format(i + 1)}`,
+  }));
+}
+
 export function conversionDateLabel(value?: string | null): string {
   if (!value) return "";
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);

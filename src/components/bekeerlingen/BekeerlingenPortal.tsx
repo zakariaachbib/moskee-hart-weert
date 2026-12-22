@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { certificateResidence, conversionDateLabel } from "@/lib/convertCertificate";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { certificateResidence, conversionDateLabel, certificateWitnesses } from "@/lib/convertCertificate";
 import { toast } from "sonner";
 import { Download, Eye, FileText, Loader2, Mail, Save, Search, Trash2, Upload, Award, FolderUp, CheckCircle2, AlertCircle, Paperclip } from "lucide-react";
 
@@ -63,8 +64,8 @@ async function imageToJpeg(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.85);
 }
 
-export async function renderCertificate(f: Fields, female = false): Promise<HTMLCanvasElement> {
-  const AR_SAMPLE = "تاريخ اعتناق الإسلام مكان الإزدياد الجنسية الإقامة العنوان الناطقة بالشهادة";
+export async function renderCertificate(f: Fields, female = false, witnessFemale: readonly boolean[] = [false, false], extraWitness = false): Promise<HTMLCanvasElement> {
+  const AR_SAMPLE = "تاريخ اعتناق الإسلام مكان الإزدياد الجنسية الإقامة العنوان الناطقة بالشهادة شاهد شاهدة الإمام";
   await Promise.all([
     document.fonts.load("120px 'Great Vibes'"), document.fonts.load("40px 'Times New Roman'"),
     document.fonts.load("40px 'Amiri'", AR_SAMPLE), document.fonts.load("bold 40px 'Amiri'", AR_SAMPLE),
@@ -82,11 +83,24 @@ export async function renderCertificate(f: Fields, female = false): Promise<HTML
     let px = size * s; ctx.font = font(px);
     while (ctx.measureText(text).width > maxW * s && px > 6 * s) { px -= s; ctx.font = font(px); }
   };
-  // Cover the printed label ("الناطق بالشهاد") with clean background one pattern repeat above it.
-  const [x, y, w, h] = [410 * s, 632 * s, 86 * s, 21 * s].map(Math.round);
-  ctx.drawImage(bg, x, y - 234, w, h, x, y, w, h);
-  ctx.font = arabic(13 * s); ctx.direction = "rtl"; ctx.textAlign = "center";
-  ctx.fillText(female ? "الناطقة بالشهادة" : "الناطق بالشهادة", 454.5 * s, 646 * s);
+  // Replace the complete signature row using the same clean, repeating background.
+  const [x, y, w, h] = [60 * s, 628 * s, 475 * s, 102 * s].map(Math.round);
+  ctx.drawImage(bg, x, y - 468, w, h, x, y, w, h);
+  const signatures = [
+    { nl: "Imam", ar: "الإمام" },
+    ...certificateWitnesses(witnessFemale, extraWitness).reverse(),
+    { nl: "Belanghebbende", ar: female ? "الناطقة بالشهادة" : "الناطق بالشهادة" },
+  ];
+  signatures.forEach(({ nl, ar }, i) => {
+    const center = (82 + (i + 0.5) * (432 / signatures.length)) * s;
+    ctx.textAlign = "center"; ctx.direction = "rtl";
+    ctx.font = arabic(12 * s); ctx.fillText(ar, center, 646 * s);
+    ctx.direction = "ltr"; ctx.font = latin(11 * s); ctx.fillText(nl, center, 668 * s);
+    ctx.strokeStyle = "#111111"; ctx.lineWidth = 0.6 * s; ctx.setLineDash([s, s]);
+    const half = Math.min(38, 432 / signatures.length / 2 - 8) * s;
+    ctx.beginPath(); ctx.moveTo(center - half, 717 * s); ctx.lineTo(center + half, 717 * s); ctx.stroke();
+    ctx.setLineDash([]);
+  });
   // Name
   const name = f.volledige_naam.trim();
   if (name) {
@@ -124,8 +138,8 @@ export async function renderCertificate(f: Fields, female = false): Promise<HTML
   return c;
 }
 
-async function certificatePdf(f: Fields, female = false): Promise<Blob> {
-  const c = await renderCertificate(f, female);
+async function certificatePdf(f: Fields, female = false, witnessFemale: readonly boolean[] = [false, false], extraWitness = false): Promise<Blob> {
+  const c = await renderCertificate(f, female, witnessFemale, extraWitness);
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
   return pdf.output("blob");
@@ -138,6 +152,8 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [includeConversionDate, setIncludeConversionDate] = useState(false);
   const [femaleCertificate, setFemaleCertificate] = useState(false);
+  const [witnessFemale, setWitnessFemale] = useState([false, false, false]);
+  const [extraWitness, setExtraWitness] = useState(false);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [reading, setReading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -185,13 +201,13 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
 
   const doPreview = async () => {
     setBusy("preview");
-    try { setPreview((await renderCertificate(fields, femaleCertificate)).toDataURL("image/jpeg", 0.7)); } finally { setBusy(null); }
+    try { setPreview((await renderCertificate(fields, femaleCertificate, witnessFemale, extraWitness)).toDataURL("image/jpeg", 0.7)); } finally { setBusy(null); }
   };
 
   const doDownload = async (f: Fields = fields) => {
     setBusy("download");
     try {
-      const blob = await certificatePdf(f, femaleCertificate);
+      const blob = await certificatePdf(f, femaleCertificate, witnessFemale, extraWitness);
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Certificaat_${fileSafe(f.volledige_naam)}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } finally { setBusy(null); }
@@ -203,7 +219,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
     try {
       const stamp = Date.now(), base = fileSafe(fields.volledige_naam);
       const certPath = `${tenantId}/${stamp}-certificaat-${base}.pdf`;
-      const { error: e1 } = await supabase.storage.from("convert-certificates").upload(certPath, await certificatePdf(fields, femaleCertificate), { contentType: "application/pdf" });
+      const { error: e1 } = await supabase.storage.from("convert-certificates").upload(certPath, await certificatePdf(fields, femaleCertificate, witnessFemale, extraWitness), { contentType: "application/pdf" });
       if (e1) throw e1;
       let formPath: string | null = null;
       if (formFile) {
@@ -218,6 +234,7 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
       toast.success("Certificaat opgeslagen in het archief.");
       setFields(EMPTY); setFormFile(null); setPreview(null); setFemaleCertificate(false);
       setIncludeConversionDate(false);
+      setWitnessFemale([false, false, false]); setExtraWitness(false);
       qc.invalidateQueries({ queryKey: ["convert-certificates", tenantId] });
     } catch (e: any) {
       toast.error("Opslaan mislukt: " + e.message);
@@ -443,6 +460,26 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
               <Input id="bk-datum_bekering" type="date" value={fields.datum_bekering || ""} onChange={(e) => set("datum_bekering", e.target.value)} />
               {fields.datum_bekering && <p dir="rtl" className="text-sm text-muted-foreground">{toHijri(fields.datum_bekering)}</p>}
             </div>}
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border p-3 space-y-3">
+          <p className="text-sm font-medium">Getuigen op certificaat</p>
+          <p className="text-xs text-muted-foreground">Standaard: belanghebbende, imam en twee getuigen. Je kunt één extra getuige toevoegen.</p>
+          <div className="grid sm:grid-cols-3 gap-3">
+            {certificateWitnesses(witnessFemale, extraWitness).map((witness, i) => (
+              <div key={witness.nl} className="space-y-1.5">
+                <Label htmlFor={`bk-witness-${i}`}>{witness.nl}</Label>
+                <Select value={witnessFemale[i] ? "female" : "male"} onValueChange={(value) => { setWitnessFemale((previous) => previous.map((female, index) => index === i ? value === "female" : female)); setPreview(null); }}>
+                  <SelectTrigger id={`bk-witness-${i}`}><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="male">Man · شاهد</SelectItem><SelectItem value="female">Vrouw · شاهدة</SelectItem></SelectContent>
+                </Select>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox id="bk-extra-witness" checked={extraWitness} onCheckedChange={(checked) => { setExtraWitness(checked === true); setPreview(null); }} />
+            <Label htmlFor="bk-extra-witness">Extra getuige toevoegen</Label>
           </div>
         </div>
 
