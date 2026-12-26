@@ -8,4 +8,4 @@ Store optional crowdfunding campaign content in the project record and edit it i
 Sort campaign cost overviews through sortedCampaignBudget without mutating stored content so project-management ordering stays independent of public presentation.
 Resolve campaign photos through the shared campaignImages helper and render auto-rotation through CampaignSlideshow so campaign and listing imagery stay consistent while honoring newly edited galleries.
 Settle crowdfunding payments atomically through a service-role-only function so repeated webhooks never count a donation twice; return pages must read stored payment status, not trust URL flags.
-Give shareable campaign links their own social preview through the build-time campaignShareHtml plugin, which writes a static HTML copy per campaign route; crawlers don't run JavaScript and the app has no server rendering.
+Give campaign and membership links their own social preview through the capped build-time campaignShareHtml plugin, which writes static HTML per selected route; crawlers don't run JavaScript and the app has no server rendering.

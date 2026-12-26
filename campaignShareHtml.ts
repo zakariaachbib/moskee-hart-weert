@@ -4,6 +4,7 @@ import type { Plugin } from "vite";
 
 // Social crawlers don't run JavaScript, so shared campaign links need their own static <head>.
 const SITE = "https://simweert.nl";
+const MAX_SHARE_PAGES = 100;
 const pages = [
   {
     route: "/crowdfunding/audiofundament",
@@ -11,6 +12,20 @@ const pages = [
     description:
       "Steun onze Ramadan-campagne: nieuw geluidssysteem, opnameset en keukenapparatuur voor de moskee. Elke bijdrage telt — doneer vandaag als sadaqa jariya.",
     image: "/images/og-audiofundament-2.jpg",
+  },
+  {
+    route: "/word-lid",
+    title: "Samen dragen we Nahda · Word lid voor €20 per maand",
+    description:
+      "Help onze moskee levendig te houden voor onszelf en de volgende generatie. Word lid voor €20 per maand en steun het onderhoud en de vaste lasten van Nahda Moskee Weert.",
+    image: "/images/og-image.jpg",
+  },
+  {
+    route: "/word-drager",
+    title: "Elke bijdrage telt · Word drager vanaf €5 per maand",
+    description:
+      "Steun de activiteiten, het bekeerlingentraject en dawah van Nahda Moskee Weert. Word drager vanaf €5 per maand en kies een bijdrage die bij jouw situatie past.",
+    image: "/images/og-image.jpg",
   },
 ];
 
@@ -42,6 +57,7 @@ export function campaignShareHtml(): Plugin {
       outDir = path.resolve(c.root, c.build.outDir);
     },
     closeBundle() {
+      if (pages.length > MAX_SHARE_PAGES) throw new Error("Too many social preview pages");
       const base = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
       for (const page of pages) {
         const html = campaignHead(base, page);
