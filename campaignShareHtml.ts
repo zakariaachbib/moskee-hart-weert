@@ -18,14 +18,14 @@ const pages = [
     title: "Samen dragen we Nahda · Word lid voor €20 per maand",
     description:
       "Help onze moskee levendig te houden voor onszelf en de volgende generatie. Word lid voor €20 per maand en steun het onderhoud en de vaste lasten van Nahda Moskee Weert.",
-    image: "/images/og-image.jpg",
+    image: "/images/og-audiofundament-2.jpg",
   },
   {
     route: "/word-drager",
     title: "Elke bijdrage telt · Word drager vanaf €5 per maand",
     description:
       "Steun de activiteiten, het bekeerlingentraject en dawah van Nahda Moskee Weert. Word drager vanaf €5 per maand en kies een bijdrage die bij jouw situatie past.",
-    image: "/images/og-image.jpg",
+    image: "/images/og-audiofundament-2.jpg",
   },
 ];
 
