@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { getNextPrayerIndex, MAWAQIT_PRAYER_URL, prayerMinutes } from "@/lib/prayerTimes";
 
 interface PrayerTime {
   name: string;
@@ -57,6 +56,27 @@ function TimeDisplay({ time, color = TIME_COLOR, size = "1.5rem" }: { time: stri
   );
 }
 
+function getNextPrayerIndex(prayers: PrayerTime[]): number {
+  // Use Europe/Amsterdam timezone
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Amsterdam",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const [hStr, mStr] = fmt.format(now).split(":");
+  const currentMinutes = parseInt(hStr) * 60 + parseInt(mStr);
+  for (let i = 0; i < prayers.length; i++) {
+    const parts = prayers[i].time.split(":").map(Number);
+    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+      const prayerMinutes = parts[0] * 60 + parts[1];
+      if (prayerMinutes > currentMinutes) return i;
+    }
+  }
+  return 0; // wrap to Fajr next day
+}
+
 function nowMinutesSeconds(): number {
   const fmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Amsterdam",
@@ -70,8 +90,9 @@ function nowMinutesSeconds(): number {
 }
 
 function toSeconds(time: string): number | null {
-  const minutes = prayerMinutes(time);
-  return minutes === null ? null : minutes * 60;
+  const parts = time.split(":").map(Number);
+  if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+  return parts[0] * 3600 + parts[1] * 60;
 }
 
 function formatCountdown(sec: number): string {
@@ -183,18 +204,11 @@ export default function PrayerTimesWidget({ compact = false }: { compact?: boole
   const [jumuah, setJumuah] = useState<string | null>(null);
   const [iqamaTimes, setIqamaTimes] = useState<Record<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sourceUnavailable, setSourceUnavailable] = useState(false);
-  const [minuteTick, setMinuteTick] = useState(0);
-
-  useEffect(() => {
-    const id = setInterval(() => setMinuteTick((tick) => tick + 1), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   const nextPrayerIdx = useMemo(() => {
     if (prayers.length === 0) return -1;
     return getNextPrayerIndex(prayers);
-  }, [prayers, minuteTick]);
+  }, [prayers]);
 
   function calcIqama(adhan: string, offset: string): string {
     const match = offset.match(/[+-]?\d+/);
@@ -214,10 +228,6 @@ export default function PrayerTimesWidget({ compact = false }: { compact?: boole
         if (error) throw error;
         const mawaqit = data as MawaqitData;
         const p = mawaqit.prayers;
-        if (!p || ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].some((name) => prayerMinutes(p[name] || "") === null)) {
-          throw new Error("Prayer times unavailable");
-        }
-        setSourceUnavailable(false);
         setPrayers([
           { name: "Fajr", nameAr: "الفجر", time: p.Fajr || "--:--" },
           { name: "Dhuhr", nameAr: "الظهر", time: p.Dhuhr || "--:--" },
@@ -237,7 +247,6 @@ export default function PrayerTimesWidget({ compact = false }: { compact?: boole
           setIqamaTimes(computed);
         }
       } catch {
-        setSourceUnavailable(true);
         setPrayers([
           { name: "Fajr", nameAr: "الفجر", time: "--:--" },
           { name: "Dhuhr", nameAr: "الظهر", time: "--:--" },
@@ -251,27 +260,6 @@ export default function PrayerTimesWidget({ compact = false }: { compact?: boole
     };
     fetchPrayers();
   }, []);
-
-  // Mawaqit now serves its calendar through its own browser application.
-  // Use that public display rather than decoding its protected payload or inventing times.
-  if (sourceUnavailable) {
-    return (
-      <section aria-label={t.prayerTimes.title} className="mx-auto max-w-[850px] rounded-2xl bg-cream p-4 sm:p-6">
-        <h2 className="mb-3 text-center text-sm font-semibold uppercase tracking-[0.2em] text-gold">{t.prayerTimes.title}</h2>
-        <iframe
-          src={MAWAQIT_PRAYER_URL}
-          title="Mawaqit — Stichting Islamitische Moskee Weert"
-          className="w-full rounded-xl border-0"
-          style={{ height: compact ? 480 : 620 }}
-          referrerPolicy="no-referrer"
-        />
-        <p className="mt-3 text-center text-xs text-muted-foreground">{t.prayerTimes.source}</p>
-        <a href={MAWAQIT_PRAYER_URL} target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-sm text-gold underline underline-offset-4">
-          Mawaqit ↗
-        </a>
-      </section>
-    );
-  }
 
   if (compact) {
     return (
