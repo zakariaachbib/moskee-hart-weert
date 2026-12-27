@@ -1,4 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { calcIqama, getNextPrayerIndex } from "@/lib/prayerTimes";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 
@@ -54,27 +56,6 @@ function TimeDisplay({ time, color = TIME_COLOR, size = "1.5rem" }: { time: stri
       {parts[1]}
     </span>
   );
-}
-
-function getNextPrayerIndex(prayers: PrayerTime[]): number {
-  // Use Europe/Amsterdam timezone
-  const now = new Date();
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Amsterdam",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const [hStr, mStr] = fmt.format(now).split(":");
-  const currentMinutes = parseInt(hStr) * 60 + parseInt(mStr);
-  for (let i = 0; i < prayers.length; i++) {
-    const parts = prayers[i].time.split(":").map(Number);
-    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-      const prayerMinutes = parts[0] * 60 + parts[1];
-      if (prayerMinutes > currentMinutes) return i;
-    }
-  }
-  return 0; // wrap to Fajr next day
 }
 
 function nowMinutesSeconds(): number {
@@ -199,67 +180,40 @@ function CountdownBar({
 
 export default function PrayerTimesWidget({ compact = false }: { compact?: boolean }) {
   const { t } = useLanguage();
-  const [prayers, setPrayers] = useState<PrayerTime[]>([]);
-  const [sunrise, setSunrise] = useState<string | null>(null);
-  const [jumuah, setJumuah] = useState<string | null>(null);
-  const [iqamaTimes, setIqamaTimes] = useState<Record<string, string> | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const nextPrayerIdx = useMemo(() => {
-    if (prayers.length === 0) return -1;
-    return getNextPrayerIndex(prayers);
-  }, [prayers]);
-
-  function calcIqama(adhan: string, offset: string): string {
-    const match = offset.match(/[+-]?\d+/);
-    if (!match) return offset;
-    const mins = parseInt(match[0]);
-    const [h, m] = adhan.split(":").map(Number);
-    const total = h * 60 + m + mins;
-    const iqH = Math.floor(total / 60) % 24;
-    const iqM = total % 60;
-    return `${String(iqH).padStart(2, "0")}:${String(iqM).padStart(2, "0")}`;
-  }
-
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    const fetchPrayers = async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke("mawaqit-prayer-times");
-        if (error) throw error;
-        const mawaqit = data as MawaqitData;
-        const p = mawaqit.prayers;
-        setPrayers([
-          { name: "Fajr", nameAr: "الفجر", time: p.Fajr || "--:--" },
-          { name: "Dhuhr", nameAr: "الظهر", time: p.Dhuhr || "--:--" },
-          { name: "Asr", nameAr: "العصر", time: p.Asr || "--:--" },
-          { name: "Maghrib", nameAr: "المغرب", time: p.Maghrib || "--:--" },
-          { name: "Isha", nameAr: "العشاء", time: p.Isha || "--:--" },
-        ]);
-        setSunrise(mawaqit.sunrise);
-        setJumuah(mawaqit.jumuah);
-        if (mawaqit.iqamaTimes && p) {
-          const computed: Record<string, string> = {};
-          for (const [name, offset] of Object.entries(mawaqit.iqamaTimes)) {
-            if (p[name]) {
-              computed[name] = calcIqama(p[name], offset);
-            }
-          }
-          setIqamaTimes(computed);
-        }
-      } catch {
-        setPrayers([
-          { name: "Fajr", nameAr: "الفجر", time: "--:--" },
-          { name: "Dhuhr", nameAr: "الظهر", time: "--:--" },
-          { name: "Asr", nameAr: "العصر", time: "--:--" },
-          { name: "Maghrib", nameAr: "المغرب", time: "--:--" },
-          { name: "Isha", nameAr: "العشاء", time: "--:--" },
-        ]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPrayers();
+    const id = setInterval(() => setTick((v) => v + 1), 30000);
+    return () => clearInterval(id);
   }, []);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
+  const { data, isPending: loading, isError } = useQuery({
+    queryKey: ["mawaqit-prayer-times", day],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("mawaqit-prayer-times");
+      if (error) throw error;
+      const result = data as MawaqitData;
+      if (!["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].every((name) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(result?.prayers?.[name] || ""))) {
+        throw new Error("Gebedstijden tijdelijk niet beschikbaar");
+      }
+      return result;
+    },
+    refetchInterval: 60000,
+    staleTime: 30000,
+    retry: 1,
+  });
+  const prayers: PrayerTime[] = [
+    { name: "Fajr", nameAr: "الفجر" },
+    { name: "Dhuhr", nameAr: "الظهر" },
+    { name: "Asr", nameAr: "العصر" },
+    { name: "Maghrib", nameAr: "المغرب" },
+    { name: "Isha", nameAr: "العشاء" },
+  ].map((p) => ({ ...p, time: data?.prayers[p.name] || "--:--" }));
+  const sunrise = data?.sunrise;
+  const jumuah = data?.jumuah;
+  const iqamaTimes = data?.iqamaTimes ? Object.fromEntries(
+    Object.entries(data.iqamaTimes).map(([name, value]) => [name, calcIqama(data.prayers[name], value)])
+  ) : null;
+  const nextPrayerIdx = useMemo(() => getNextPrayerIndex(prayers), [data, tick]);
 
   if (compact) {
     return (
@@ -331,8 +285,11 @@ export default function PrayerTimesWidget({ compact = false }: { compact?: boole
       </div>
 
       {/* Prayer cards grid */}
-      {!loading && <CountdownBar prayers={prayers} iqamaTimes={iqamaTimes} />}
+      {data && <CountdownBar prayers={prayers} iqamaTimes={iqamaTimes} />}
 
+      {isError && !data && <p role="status" style={{ textAlign: "center", color: COLORS.textSecondary }}>
+        De gebedstijden van Mawaqit zijn tijdelijk niet beschikbaar. We proberen het automatisch opnieuw.
+      </p>}
       <div className="prayer-grid-pelt">
         {displayItems.map((item) => {
           const prayerIndex = item.isSunrise ? -1 : prayers.findIndex((p) => p.name === item.name);
