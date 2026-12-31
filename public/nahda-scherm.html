@@ -76,7 +76,7 @@ h2{font-size:17px}
 #melding{padding:0 16px 18px;color:hsl(var(--muted-foreground))}
 .qr-codes{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:24px 16px}.qr-link{display:flex;flex-direction:column;align-items:center;gap:10px;color:hsl(var(--foreground));text-decoration:none}.qr-link img{width:224px;height:224px;border-radius:8px;background:#fff}.qr-link strong{font-size:20px}.qr-link span{color:hsl(var(--primary));font-size:13px;font-weight:600}.qr-link:focus-visible{outline:3px solid hsl(var(--ring));outline-offset:6px;border-radius:8px}
 footer{text-align:center;font-size:12px;color:hsl(var(--muted-foreground))}
-@keyframes band{from{transform:translateX(-50%)}to{transform:none}}
+@keyframes band{from{transform:none}to{transform:translateX(-50%)}}
 @keyframes puls{0%{box-shadow:0 0 0 0 #0c6b4e99}100%{box-shadow:0 0 0 8px #0c6b4e00}}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @media(min-width:768px){main{padding:28px 32px;justify-content:center}header img{width:84px;height:84px}h1{font-size:36px}.sub{font-size:16px}#spreuk{flex:none;min-height:340px}#ar{font-size:46px}#nl{font-size:20px}h2{font-size:24px}.lid{font-size:22px;padding:13px 20px}}
@@ -156,7 +156,9 @@ async function laad(){
   if(nu!==vorige){vorige=nu;
    $("tm").textContent=d.leden[0]?.betaling_datum?"t/m "+datum(d.leden[0].betaling_datum):"";
    $("rij").replaceChildren(...[...d.leden,...d.leden].map((l,n)=>{const e=document.createElement("div");e.className="lid";if(n>=d.leden.length)e.setAttribute("aria-hidden","true");
-    e.append("✓ "+l.naam);if(typeof l.betaling_bedrag==="number"){const b=document.createElement("span");b.textContent="€"+l.betaling_bedrag.toFixed(2).replace(".",",");e.append(b)}return e}))}
+    e.append("✓ "+l.naam);if(typeof l.betaling_bedrag==="number"){const b=document.createElement("span");b.textContent="€"+l.betaling_bedrag.toFixed(2).replace(".",",");e.append(b)}return e}));
+   // Start de balk pas opnieuw nu de namen erin staan, zodat ze meteen zichtbaar zijn (iPhone).
+   const rij=$("rij");rij.style.animation="none";rij.offsetWidth;rij.style.animation=""}
   melding(d.leden.length?"":"Nog geen betalingen");
  }catch{$("live").classList.add("uit");$("status").textContent="Niet verbonden";if(!vorige)melding("Betalingen kunnen nu niet worden geladen. We proberen het zo opnieuw.")}
 }
