@@ -119,15 +119,15 @@ let gekozen=null,vorige="";
 function thema(t){document.documentElement.classList.toggle("dark",t==="donker")}
 $("thema").onclick=()=>{gekozen=document.documentElement.classList.contains("dark")?"licht":"donker";thema(gekozen)};
 // Voeg later echte flyerafbeeldingen toe, bijvoorbeeld als bestanden op simweert.nl.
-// Elk item: { src: "/flyers/bestandsnaam.jpg", alt: "Beschrijving", seconden: 20 }.
+// Elk item: { src: "/flyers/bestandsnaam.jpg", alt: "Beschrijving", seconden: 5 }.
 // Geen flyers ingevuld: alleen de bestaande spreuken en QR-codes worden getoond.
 const FLYERS=[];
 const SLIDES=[];
 SPREUKEN.forEach((spreuk,n)=>{
- SLIDES.push({type:"spreuk",spreuk,seconden:12});
- if(n===2||n===5)SLIDES.push({type:"qr",seconden:20});
+ SLIDES.push({type:"spreuk",spreuk,seconden:5});
+ if(n===2||n===5)SLIDES.push({type:"qr",seconden:10});
 });
-FLYERS.forEach(f=>SLIDES.push({type:"flyer",...f,seconden:f.seconden||20}));
+FLYERS.forEach(f=>SLIDES.push({type:"flyer",...f,seconden:f.seconden||5}));
 let i=0,timer;
 SLIDES.forEach(()=>$("stip").append(document.createElement("i")));
 function toon(){
