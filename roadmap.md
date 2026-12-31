@@ -11,3 +11,7 @@
 # Apart Nahda-scherm
 - [x] Plaats de aangeleverde versie 5 als zelfstandige HTML-pagina met noindex, zonder vermelding op de bestaande site.
 - [x] Controleer live betalingen, beide QR-aanmeldlinks en weergave op computer en mobiel; browsercontrole geslaagd, oorspronkelijke HTML ongewijzigd.
+
+- [x] Gebruik het vaste adres /nahda-scherm.html zonder wijziging van de aangeleverde HTML.
+- [x] Controleer tv- en telefoonformaat op dit adres; 1920×1080 en 390×844, live betalingen en automatische slidewisseling geslaagd.
+- [ ] Controleer https://simweert.nl/nahda-scherm.html na publicatie; wacht op publicatie en bevestiging van de bedoelde versie.
