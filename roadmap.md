@@ -7,3 +7,7 @@
 - [x] Verify donation flow and mobile layout.
 - [x] Verify full-package sponsorship, donor privacy, Mollie checkout on desktop/mobile and unpaid receipt return.
 - [ ] Verify successful payment, webhook settlement and donor appearance end-to-end: requires an actual paid transaction; no money charged during checks.
+
+# Apart Nahda-scherm
+- [x] Plaats de aangeleverde versie 5 als zelfstandige HTML-pagina met noindex, zonder vermelding op de bestaande site.
+- [x] Controleer live betalingen, beide QR-aanmeldlinks en weergave op computer en mobiel; browsercontrole geslaagd, oorspronkelijke HTML ongewijzigd.

@@ -9,3 +9,5 @@ Sort campaign cost overviews through sortedCampaignBudget without mutating store
 Resolve campaign photos through the shared campaignImages helper and render auto-rotation through CampaignSlideshow so campaign and listing imagery stay consistent while honoring newly edited galleries.
 Settle crowdfunding payments atomically through a service-role-only function so repeated webhooks never count a donation twice; return pages must read stored payment status, not trust URL flags.
 Give campaign and membership links their own social preview through the capped build-time campaignShareHtml plugin, which writes static HTML per selected route; crawlers don't run JavaScript and the app has no server rendering.
+
+Serve the supplied standalone display HTML from public without the React layout; retain its noindex metadata and existing live data source so the display stays independent of site navigation.

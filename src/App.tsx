@@ -4,7 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
 function ScrollToTop() {
@@ -173,6 +173,8 @@ const App = () => (
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/word-lid" element={<Layout><WordLid /></Layout>} />
             <Route path="/word-drager" element={<Layout><WordDrager /></Layout>} />
+            <Route path="/wordlid" element={<Navigate to="/word-lid" replace />} />
+            <Route path="/worddrager" element={<Navigate to="/word-drager" replace />} />
             <Route path="/onderwijs" element={<Layout><Onderwijs /></Layout>} />
             <Route path="/onderwijs/inschrijving" element={<Layout><Inschrijving /></Layout>} />
             <Route path="/media" element={<Layout><Media /></Layout>} />
