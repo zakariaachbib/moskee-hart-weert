@@ -11,3 +11,5 @@ Settle crowdfunding payments atomically through a service-role-only function so 
 Give campaign and membership links their own social preview through the capped build-time campaignShareHtml plugin, which writes static HTML per selected route; crawlers don't run JavaScript and the app has no server rendering.
 
 Serve the supplied standalone display HTML from public without the React layout; retain its noindex metadata and existing live data source so the display stays independent of site navigation.
+
+Public form tables validate inserts in their row-level policies (required fields, length limits, staff-only fields left at defaults) and tables without a public form have no public insert policy, so direct API calls cannot bypass the forms; keep form limits within the policy limits.

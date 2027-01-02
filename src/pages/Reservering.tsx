@@ -441,16 +441,16 @@ export default function Reservering() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="name">Naam reserveerder *</Label>
-                      <Input id="name" value={formData.name} onChange={(e) => updateField("name", e.target.value)} placeholder="Uw volledige naam" className="mt-1" />
+                      <Input id="name" maxLength={200} value={formData.name} onChange={(e) => updateField("name", e.target.value)} placeholder="Uw volledige naam" className="mt-1" />
                     </div>
                     <div>
                       <Label htmlFor="phone">Telefoonnummer *</Label>
-                      <Input id="phone" type="tel" value={formData.phone} onChange={(e) => updateField("phone", e.target.value)} placeholder="+31 6 12345678" className="mt-1" />
+                      <Input id="phone" type="tel" maxLength={50} value={formData.phone} onChange={(e) => updateField("phone", e.target.value)} placeholder="+31 6 12345678" className="mt-1" />
                     </div>
                   </div>
                   <div>
                     <Label htmlFor="email">E-mailadres *</Label>
-                    <Input id="email" type="email" value={formData.email} onChange={(e) => updateField("email", e.target.value)} placeholder="uw@email.nl" className="mt-1" />
+                    <Input id="email" type="email" maxLength={255} value={formData.email} onChange={(e) => updateField("email", e.target.value)} placeholder="uw@email.nl" className="mt-1" />
                   </div>
 
                   {/* Reservation type */}
@@ -482,7 +482,7 @@ export default function Reservering() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="guestCount">Aantal personen *</Label>
-                      <Input id="guestCount" type="number" min="1" value={formData.guestCount} onChange={(e) => updateField("guestCount", e.target.value)} placeholder="Bijv. 50" className="mt-1" />
+                      <Input id="guestCount" type="number" min="1" max="10000" value={formData.guestCount} onChange={(e) => updateField("guestCount", e.target.value)} placeholder="Bijv. 50" className="mt-1" />
                     </div>
                     <div>
                       <Label>Type activiteit *</Label>
@@ -500,7 +500,7 @@ export default function Reservering() {
 
                   <div>
                     <Label htmlFor="notes">Opmerkingen</Label>
-                    <Textarea id="notes" value={formData.notes} onChange={(e) => updateField("notes", e.target.value)} placeholder="Eventuele bijzonderheden..." className="mt-1" rows={3} />
+                    <Textarea id="notes" maxLength={4000} value={formData.notes} onChange={(e) => updateField("notes", e.target.value)} placeholder="Eventuele bijzonderheden..." className="mt-1" rows={3} />
                   </div>
 
                   {/* Agreement */}

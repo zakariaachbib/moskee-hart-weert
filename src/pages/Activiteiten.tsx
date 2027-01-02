@@ -315,13 +315,13 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
         <FormSection title="1. Contactgegevens">
           <Grid2>
             <Field label="Naam" required>
-              <input required value={form.naam} onChange={(e) => update("naam", e.target.value)} className={inputCls} />
+              <input required maxLength={200} value={form.naam} onChange={(e) => update("naam", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Telefoonnummer" required>
-              <input required type="tel" value={form.telefoon} onChange={(e) => update("telefoon", e.target.value)} className={inputCls} />
+              <input required type="tel" maxLength={50} value={form.telefoon} onChange={(e) => update("telefoon", e.target.value)} className={inputCls} />
             </Field>
             <Field label="E-mailadres" required>
-              <input required type="email" value={form.email} onChange={(e) => update("email", e.target.value)} className={inputCls} />
+              <input required type="email" maxLength={255} value={form.email} onChange={(e) => update("email", e.target.value)} className={inputCls} />
             </Field>
           </Grid2>
         </FormSection>
@@ -329,7 +329,7 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
         {/* Section 2 */}
         <FormSection title="2. Uitgangspunt">
           <Field label="Doel van de activiteit" required>
-            <textarea required rows={3} value={form.doel} onChange={(e) => update("doel", e.target.value)} placeholder="Bijv. bewustwording, fondsenwerving, educatie, ontspanning, gemeenschapsvorming..." className={`${inputCls} resize-none`} />
+            <textarea required rows={3} maxLength={4000} value={form.doel} onChange={(e) => update("doel", e.target.value)} placeholder="Bijv. bewustwording, fondsenwerving, educatie, ontspanning, gemeenschapsvorming..." className={`${inputCls} resize-none`} />
           </Field>
           <Field label="Doelgroep" required>
             <select required value={form.doelgroep} onChange={(e) => update("doelgroep", e.target.value)} className={inputCls}>
@@ -338,10 +338,10 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
             </select>
           </Field>
           <Field label="Islamitische of morele grondslag">
-            <textarea rows={2} value={form.grondslag} onChange={(e) => update("grondslag", e.target.value)} placeholder="Wat is de religieuze of morele motivatie?" className={`${inputCls} resize-none`} />
+            <textarea rows={2} maxLength={4000} value={form.grondslag} onChange={(e) => update("grondslag", e.target.value)} placeholder="Wat is de religieuze of morele motivatie?" className={`${inputCls} resize-none`} />
           </Field>
           <Field label="Verwacht resultaat">
-            <textarea rows={2} value={form.verwacht_resultaat} onChange={(e) => update("verwacht_resultaat", e.target.value)} placeholder="Wat moet er na afloop bereikt zijn?" className={`${inputCls} resize-none`} />
+            <textarea rows={2} maxLength={4000} value={form.verwacht_resultaat} onChange={(e) => update("verwacht_resultaat", e.target.value)} placeholder="Wat moet er na afloop bereikt zijn?" className={`${inputCls} resize-none`} />
           </Field>
         </FormSection>
 
@@ -349,7 +349,7 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
         <FormSection title="3. Activiteitsgegevens">
           <Grid2>
             <Field label="Naam activiteit" required>
-              <input required value={form.activiteit_naam} onChange={(e) => update("activiteit_naam", e.target.value)} className={inputCls} />
+              <input required maxLength={300} value={form.activiteit_naam} onChange={(e) => update("activiteit_naam", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Categorie" required>
               <select required value={form.categorie} onChange={(e) => update("categorie", e.target.value)} className={inputCls}>
@@ -359,7 +359,7 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
             </Field>
           </Grid2>
           <Field label="Omschrijving" required>
-            <textarea required rows={3} value={form.omschrijving} onChange={(e) => update("omschrijving", e.target.value)} className={`${inputCls} resize-none`} />
+            <textarea required rows={3} maxLength={4000} value={form.omschrijving} onChange={(e) => update("omschrijving", e.target.value)} className={`${inputCls} resize-none`} />
           </Field>
           <Grid2>
             <Field label="Gewenste datum" required>
@@ -410,17 +410,17 @@ function ActivityRequestForm({ minDate }: { minDate: string }) {
             </Field>
           </Grid2>
           <Field label="Taken voor vrijwilligers">
-            <textarea rows={2} value={form.vrijwilligers_taken} onChange={(e) => update("vrijwilligers_taken", e.target.value)} className={`${inputCls} resize-none`} />
+            <textarea rows={2} maxLength={4000} value={form.vrijwilligers_taken} onChange={(e) => update("vrijwilligers_taken", e.target.value)} className={`${inputCls} resize-none`} />
           </Field>
         </FormSection>
 
         {/* Section 5 */}
         <FormSection title="5. Aanvullend">
           <Field label="Budget / Kosten">
-            <input value={form.budget} onChange={(e) => update("budget", e.target.value)} placeholder="Bijv. €500" className={inputCls} />
+            <input maxLength={500} value={form.budget} onChange={(e) => update("budget", e.target.value)} placeholder="Bijv. €500" className={inputCls} />
           </Field>
           <Field label="Overige opmerkingen">
-            <textarea rows={3} value={form.opmerkingen} onChange={(e) => update("opmerkingen", e.target.value)} className={`${inputCls} resize-none`} />
+            <textarea rows={3} maxLength={4000} value={form.opmerkingen} onChange={(e) => update("opmerkingen", e.target.value)} className={`${inputCls} resize-none`} />
           </Field>
         </FormSection>
 
@@ -581,7 +581,7 @@ export function VolunteerForm() {
         <FormSection title="Persoonlijke gegevens">
           <Grid2>
             <Field label="Naam" required>
-              <input required value={form.naam} onChange={(e) => update("naam", e.target.value)} className={inputCls} />
+              <input required maxLength={200} value={form.naam} onChange={(e) => update("naam", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Leeftijd" required>
               <input required type="number" min={12} max={120} value={form.leeftijd} onChange={(e) => update("leeftijd", e.target.value)} className={inputCls} />
@@ -594,23 +594,23 @@ export function VolunteerForm() {
               </select>
             </Field>
             <Field label="E-mailadres" required>
-              <input required type="email" value={form.email} onChange={(e) => update("email", e.target.value)} className={inputCls} />
+              <input required type="email" maxLength={255} value={form.email} onChange={(e) => update("email", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Telefoonnummer">
-              <input type="tel" value={form.telefoon} onChange={(e) => update("telefoon", e.target.value)} className={inputCls} />
+              <input type="tel" maxLength={50} value={form.telefoon} onChange={(e) => update("telefoon", e.target.value)} className={inputCls} />
             </Field>
           </Grid2>
         </FormSection>
 
         <FormSection title="Achtergrond & motivatie">
           <Field label="Achtergrond" required>
-            <textarea required rows={3} value={form.achtergrond} onChange={(e) => update("achtergrond", e.target.value)} placeholder="Bijv. opleiding, werkervaring, eerdere vrijwilligerservaring..." className={`${inputCls} resize-none`} />
+            <textarea required rows={3} maxLength={4000} value={form.achtergrond} onChange={(e) => update("achtergrond", e.target.value)} placeholder="Bijv. opleiding, werkervaring, eerdere vrijwilligerservaring..." className={`${inputCls} resize-none`} />
           </Field>
           <Field label="Motivatie" required>
-            <textarea required rows={4} value={form.motivatie} onChange={(e) => update("motivatie", e.target.value)} placeholder="Waarom wilt u vrijwilliger worden bij onze moskee?" className={`${inputCls} resize-none`} />
+            <textarea required rows={4} maxLength={4000} value={form.motivatie} onChange={(e) => update("motivatie", e.target.value)} placeholder="Waarom wilt u vrijwilliger worden bij onze moskee?" className={`${inputCls} resize-none`} />
           </Field>
           <Field label="Beschikbare data / dagen" required>
-            <textarea required rows={2} value={form.beschikbare_data} onChange={(e) => update("beschikbare_data", e.target.value)} placeholder="Bijv. weekenden, doordeweeks 's avonds, tijdens Ramadan..." className={`${inputCls} resize-none`} />
+            <textarea required rows={2} maxLength={4000} value={form.beschikbare_data} onChange={(e) => update("beschikbare_data", e.target.value)} placeholder="Bijv. weekenden, doordeweeks 's avonds, tijdens Ramadan..." className={`${inputCls} resize-none`} />
           </Field>
         </FormSection>
 

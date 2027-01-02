@@ -29,6 +29,13 @@
       "when": 1797870961846,
       "tag": "0003_convert_certificate_city_conversion_date",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798908649074,
+      "tag": "0004_validate_public_form_submissions",
+      "breakpoints": true
     }
   ]
 }

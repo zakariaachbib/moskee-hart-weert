@@ -15,3 +15,7 @@
 - [x] Gebruik het vaste adres /nahda-scherm.html zonder wijziging van de aangeleverde HTML.
 - [x] Controleer tv- en telefoonformaat op dit adres; 1920×1080 en 390×844, live betalingen en automatische slidewisseling geslaagd.
 - [ ] Controleer https://simweert.nl/nahda-scherm.html na publicatie; wacht op publicatie en bevestiging van de bedoelde versie.
+
+# Beveiliging openbare formulieren
+- [x] Controleer elke openbare inzending in de database; schenkingen, feedback en oude lidaanvragen niet meer openbaar toevoegbaar. Getest met proefinzendingen die zijn teruggedraaid.
+- [ ] Beslissen: interne zaalreserveringen zijn voor iedere bezoeker direct goedgekeurd; wacht op keuze van de gebruiker (alleen beheerders, of eerst laten goedkeuren).
