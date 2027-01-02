@@ -2694,6 +2694,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_account_active: { Args: { _user_id: string }; Returns: boolean }
+      is_api_caller: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_convert_committee: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean

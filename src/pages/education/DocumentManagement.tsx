@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { FolderOpen, Plus, Search, Loader2, X, Download, Trash2, FileText, FileSpreadsheet, FileImage } from "lucide-react";
@@ -168,7 +169,7 @@ export default function DocumentManagement() {
             <div className="flex gap-1 shrink-0">
               {doc.file_url && (
                 <button onClick={async () => {
-                  const { data, error } = await supabase.storage.from("edu-documents").createSignedUrl(doc.file_url!, 3600);
+                  const { data, error } = await supabase.storage.from("edu-documents").createSignedUrl(doc.file_url!, PRIVATE_LINK_SECONDS);
                   if (data?.signedUrl) window.open(data.signedUrl, "_blank");
                   if (error) toast({ title: "Fout bij downloaden", description: error.message, variant: "destructive" });
                 }}

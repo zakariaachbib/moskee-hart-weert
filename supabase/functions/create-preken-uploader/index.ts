@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { denyUnless } from "../_shared/authorize.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,13 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    // Creating or resetting an uploader account is for the mosque administrator (or a server-side call).
+    if (req.headers.get("Authorization") !== `Bearer ${serviceRoleKey}`) {
+      const denied = await denyUnless(req, ["mosque_admin"]);
+      if (denied) {
+        return new Response(JSON.stringify({ error: "Niet geautoriseerd" }), { status: denied, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     const body = await req.json().catch(() => ({}));

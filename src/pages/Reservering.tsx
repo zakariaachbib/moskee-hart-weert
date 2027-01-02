@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Phone, Mail, Clock, CalendarDays, AlertTriangle, CheckCircle2, Info, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -82,6 +83,8 @@ type BookingMode = "external" | "internal";
 
 export default function Reservering() {
   const { toast } = useToast();
+  const { isAdmin, isBeheerder } = useAuth();
+  const isStaff = !!(isAdmin || isBeheerder);
   const [step, setStep] = useState<Step>("calendar");
   const [bookingMode, setBookingMode] = useState<BookingMode>("external");
   const [internalDuration, setInternalDuration] = useState<number>(60); // in minuten
@@ -168,7 +171,7 @@ export default function Reservering() {
         notes: bookingMode === "internal"
           ? `[INTERNE RESERVERING — ${internalDuration} min] ${formData.notes || ""}`.trim()
           : formData.notes || null,
-        status: bookingMode === "internal" ? "approved" : "pending",
+        status: bookingMode === "internal" && isStaff ? "approved" : "pending",
       });
       if (error) throw error;
 
@@ -307,7 +310,7 @@ export default function Reservering() {
             <div>
               <p className="font-semibold text-foreground">Interne reservering</p>
               <p className="text-muted-foreground mt-1">
-                Voor eigen vergaderingen en bijeenkomsten van de organisatie. Flexibele duur vanaf 30 minuten. Wordt direct goedgekeurd.
+                Voor eigen vergaderingen en bijeenkomsten van de organisatie. Flexibele duur vanaf 30 minuten. {isStaff ? "Wordt direct goedgekeurd." : "Wordt eerst door de beheerder goedgekeurd."}
               </p>
             </div>
           </div>
@@ -510,7 +513,7 @@ export default function Reservering() {
                       {bookingMode === "internal" ? (
                         <>
                           <li>{`Duur: ${INTERNAL_DURATION_OPTIONS.find(o => o.value === internalDuration)?.label || `${internalDuration} min`}`}</li>
-                          <li>Interne reservering — direct goedgekeurd</li>
+                          <li>{isStaff ? "Interne reservering — direct goedgekeurd" : "Interne reservering — definitief na goedkeuring door de beheerder"}</li>
                         </>
                       ) : (
                         <>

@@ -1,4 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { denyUnless } from '../_shared/authorize.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -6,10 +7,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
+    const denied = await denyUnless(req, ['sermon_uploader'])
+    if (denied) {
       return new Response(JSON.stringify({ error: 'Niet geautoriseerd' }), {
-        status: 401,
+        status: denied,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }

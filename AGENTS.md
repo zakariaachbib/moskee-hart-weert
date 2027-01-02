@@ -13,3 +13,4 @@ Give campaign and membership links their own social preview through the capped b
 Serve the supplied standalone display HTML from public without the React layout; retain its noindex metadata and existing live data source so the display stays independent of site navigation.
 
 Public form tables validate inserts in their row-level policies (required fields, length limits, staff-only fields left at defaults) and tables without a public form have no public insert policy, so direct API calls cannot bypass the forms; keep form limits within the policy limits.
+Access is enforced server-side: role helpers answer only about the caller and ignore deactivated accounts, triggers set authorship/dates/approval/quiz scores, and paid or privileged edge functions use `_shared/authorize.ts`, because browser values can be forged.

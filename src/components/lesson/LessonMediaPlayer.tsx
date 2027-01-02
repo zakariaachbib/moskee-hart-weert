@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Play, Pause, SkipBack, SkipForward } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
+import { useRenewingVideo } from "./useRenewingVideo";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -93,17 +95,17 @@ export default function LessonMediaPlayer({
     let cancelled = false;
     async function load() {
       if (storagePath && !videoUrl) {
-        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(storagePath, 3600);
+        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(storagePath, PRIVATE_LINK_SECONDS);
         if (!cancelled) setSignedUrl(data?.signedUrl ?? null);
       } else {
         setSignedUrl(null);
       }
       if (meta.thumbnail_path) {
-        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.thumbnail_path, 3600);
+        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.thumbnail_path, PRIVATE_LINK_SECONDS);
         if (!cancelled) setPosterUrl(data?.signedUrl ?? null);
       } else setPosterUrl(null);
       if (meta.vtt_path) {
-        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.vtt_path, 3600);
+        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.vtt_path, PRIVATE_LINK_SECONDS);
         if (!cancelled) setVttUrl(data?.signedUrl ?? null);
       } else setVttUrl(null);
     }
@@ -118,6 +120,8 @@ export default function LessonMediaPlayer({
     return (
       <VideoWithChapters
         src={finalUrl}
+        privatePath={videoUrl ? null : storagePath}
+        onRenewedUrl={setSignedUrl}
         posterUrl={posterUrl}
         vttUrl={vttUrl}
         chapters={chapters}
@@ -286,6 +290,8 @@ function StepAnimationPlayer({
 
 function VideoWithChapters({
   src,
+  privatePath,
+  onRenewedUrl,
   posterUrl,
   vttUrl,
   chapters,
@@ -293,6 +299,8 @@ function VideoWithChapters({
   onProgress,
 }: {
   src: string;
+  privatePath: string | null;
+  onRenewedUrl: (url: string) => void;
   posterUrl: string | null;
   vttUrl: string | null;
   chapters: Chapter[];
@@ -304,6 +312,7 @@ function VideoWithChapters({
   const [currentTime, setCurrentTime] = useState(0);
   const seededRef = useRef(false);
   const lastReportRef = useRef(0);
+  const renewal = useRenewingVideo(privatePath, onRenewedUrl);
 
   const seekTo = useCallback((sec: number) => {
     const v = videoRef.current;
@@ -333,7 +342,9 @@ function VideoWithChapters({
           src={src}
           poster={posterUrl || undefined}
           crossOrigin={vttUrl ? "anonymous" : undefined}
+          onError={renewal.onError}
           onLoadedMetadata={(e) => {
+            renewal.onLoadedMetadata(e);
             const d = e.currentTarget.duration || 0;
             setDuration(d);
             if (!seededRef.current && initialPosition && initialPosition > 2 && (!d || initialPosition < d - 5)) {

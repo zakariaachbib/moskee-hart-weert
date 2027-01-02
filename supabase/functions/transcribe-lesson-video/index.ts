@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { denyUnless } from "../_shared/authorize.ts";
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -117,8 +118,17 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
+    const denied = await denyUnless(req, ["course_admin"]);
+    if (denied) {
+      return new Response(JSON.stringify({ error: "Niet geautoriseerd" }), {
+        status: denied,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { path, language } = await req.json();
-    if (!path || typeof path !== "string") {
+    // Only a video file may be chosen, so the generated files can never replace an unrelated one.
+    if (typeof path !== "string" || path.includes("..") || !/\.(mp4|m4v|mov|webm)$/i.test(path)) {
       return new Response(JSON.stringify({ error: "path required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

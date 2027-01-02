@@ -1,10 +1,19 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const text = (max: number) => z.string().max(max);
+const schema = z.object({
+  voornaam: text(100), achternaam: text(100), straat: text(200), postcode: text(10), plaats: text(100),
+  email: text(255), telefoon: text(20).nullable().optional(),
+  type: z.enum(["lid", "drager"]).optional(),
+  bedrag: z.union([z.number(), z.string().max(12)]).nullable().optional(),
+});
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -12,10 +21,17 @@ serve(async (req) => {
   }
 
   try {
-    const { voornaam, achternaam, straat, postcode, plaats, email, telefoon, type, bedrag } = await req.json();
+    const parsed = schema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Ongeldige aanmeldgegevens" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { voornaam, achternaam, straat, postcode, plaats, email, telefoon, type, bedrag } = parsed.data;
 
     const memberType = type === "drager" ? "drager" : "lid";
-    const memberBedrag = memberType === "drager" ? parseFloat(bedrag) : 20.00;
+    const memberBedrag = memberType === "drager" ? Number(bedrag) : 20.00;
 
     // Validate required fields
     if (!voornaam?.trim() || !achternaam?.trim() || !straat?.trim() || !postcode?.trim() || !plaats?.trim() || !email?.trim()) {
@@ -26,8 +42,8 @@ serve(async (req) => {
     }
 
     // Validate bedrag for drager
-    if (memberType === "drager" && (!memberBedrag || memberBedrag < 5)) {
-      return new Response(JSON.stringify({ error: "Het minimale bedrag voor dragers is €5 per maand" }), {
+    if (memberType === "drager" && (!memberBedrag || memberBedrag < 5 || memberBedrag > 10000)) {
+      return new Response(JSON.stringify({ error: "Kies een bedrag tussen €5 en €10.000 per maand" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

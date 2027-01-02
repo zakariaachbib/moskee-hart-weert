@@ -1,4 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { denyUnless } from '../_shared/authorize.ts'
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -6,7 +7,8 @@ const json = (b: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
-    if (!req.headers.get('Authorization')) return json({ error: 'Niet geautoriseerd' }, 401)
+    const denied = await denyUnless(req, ['course_admin', 'education_team'])
+    if (denied) return json({ error: 'Niet geautoriseerd' }, denied)
     const body = await req.json()
     const image = typeof body?.image === 'string' ? body.image : ''
     const students = Array.isArray(body?.students) ? body.students.slice(0, 200) : []

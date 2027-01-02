@@ -235,6 +235,13 @@ Deno.serve(async (req) => {
       }
 
       if (typeof is_active === "boolean") {
+        const { data: targetAdmin } = await adminClient.from("user_roles").select("user_id").eq("user_id", user_id).eq("role", "admin").maybeSingle();
+        if ((user_id === caller.id && !is_active) || (targetAdmin && !isMosqueAdmin)) {
+          return new Response(JSON.stringify({ error: "Dit account mag je niet uitschakelen" }), {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
         await adminClient.from("profiles").update({ is_active }).eq("id", user_id);
       }
 

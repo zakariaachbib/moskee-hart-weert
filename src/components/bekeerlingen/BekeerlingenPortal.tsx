@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { jsPDF } from "jspdf";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -243,14 +244,14 @@ export default function BekeerlingenPortal({ tenantId }: { tenantId: string }) {
 
   const downloadFile = async (path: string, name: string) => {
     const ext = path.split(".").pop();
-    const { data, error } = await supabase.storage.from("convert-certificates").createSignedUrl(path, 600, { download: `${name}.${ext}` });
+    const { data, error } = await supabase.storage.from("convert-certificates").createSignedUrl(path, PRIVATE_LINK_SECONDS, { download: `${name}.${ext}` });
     if (error || !data) return toast.error("Downloaden mislukt");
     const a = document.createElement("a"); a.href = data.signedUrl; a.click();
   };
   const updateBulk = (i: number, patch: Partial<BulkItem>) => setBulk((b) => b && b.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   const openFile = async (path: string) => {
-    const { data, error } = await supabase.storage.from("convert-certificates").createSignedUrl(path, 3600);
+    const { data, error } = await supabase.storage.from("convert-certificates").createSignedUrl(path, PRIVATE_LINK_SECONDS);
     if (error || !data) return toast.error("Openen mislukt");
     window.open(data.signedUrl, "_blank");
   };

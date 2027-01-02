@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
+import { useRenewingVideo } from "./useRenewingVideo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -70,6 +72,7 @@ export default function SubtitleEditor({ open, onOpenChange, vttPath, videoPath,
   const [showOverlay, setShowOverlay] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const renewal = useRenewingVideo(videoPath, setVideoUrl);
 
   useEffect(() => {
     if (!open) return;
@@ -78,8 +81,8 @@ export default function SubtitleEditor({ open, onOpenChange, vttPath, videoPath,
       setLoading(true);
       try {
         const [vttRes, vidRes] = await Promise.all([
-          supabase.storage.from("lesson-videos").createSignedUrl(vttPath, 600),
-          supabase.storage.from("lesson-videos").createSignedUrl(videoPath, 3600),
+          supabase.storage.from("lesson-videos").createSignedUrl(vttPath, PRIVATE_LINK_SECONDS),
+          supabase.storage.from("lesson-videos").createSignedUrl(videoPath, PRIVATE_LINK_SECONDS),
         ]);
         if (vttRes.error) throw vttRes.error;
         if (vidRes.error) throw vidRes.error;
@@ -177,6 +180,8 @@ export default function SubtitleEditor({ open, onOpenChange, vttPath, videoPath,
                   ref={videoRef}
                   src={videoUrl}
                   controls
+                  onError={renewal.onError}
+                  onLoadedMetadata={renewal.onLoadedMetadata}
                   className="w-full h-full"
                   onTimeUpdate={(e) => setCurrentTime((e.target as HTMLVideoElement).currentTime)}
                 />

@@ -1,4 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { denyUnless } from '../_shared/authorize.ts'
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -16,7 +17,8 @@ const schema = {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
-    if (!req.headers.get('Authorization')) return json({ error: 'Niet geautoriseerd' }, 401)
+    const denied = await denyUnless(req, ['mosque_admin', 'convert_committee'])
+    if (denied) return json({ error: 'Niet geautoriseerd' }, denied)
     const body = await req.json()
     const file = typeof body?.file === 'string' ? body.file : ''
     const filename = typeof body?.filename === 'string' ? body.filename.slice(0, 120) : 'formulier.pdf'

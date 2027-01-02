@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
+import { useRenewingVideo } from "./useRenewingVideo";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { Video, Upload, StopCircle, Trash2, Circle, RefreshCw, Image as ImageIcon, Captions, Loader2, Pencil, FileUp, X, Info, AlertTriangle } from "lucide-react";
@@ -108,6 +110,7 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
 
   const meta = extractMeta(value);
   const existingPath = meta.path;
+  const renewal = useRenewingVideo(existingPath, setPreviewUrl);
 
   const attachLivePreview = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;
@@ -225,13 +228,13 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
     let cancelled = false;
     async function load() {
       if (existingPath) {
-        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(existingPath, 3600);
+        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(existingPath, PRIVATE_LINK_SECONDS);
         if (!cancelled) setPreviewUrl(data?.signedUrl ?? null);
       } else {
         setPreviewUrl(null);
       }
       if (meta.thumbnail_path) {
-        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.thumbnail_path, 3600);
+        const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(meta.thumbnail_path, PRIVATE_LINK_SECONDS);
         if (!cancelled) setThumbUrl(data?.signedUrl ?? null);
       } else {
         setThumbUrl(null);
@@ -448,7 +451,8 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
   async function regenerateThumbnail() {
     if (!previewUrl || !existingPath) return;
     try {
-      const thumb = await generateThumbnail(previewUrl);
+      const { data: fresh } = await supabase.storage.from("lesson-videos").createSignedUrl(existingPath, PRIVATE_LINK_SECONDS);
+      const thumb = fresh?.signedUrl ? await generateThumbnail(fresh.signedUrl) : null;
       if (!thumb) { toast({ title: "Kon geen thumbnail maken", description: "Video kan niet decoderen in browser. Upload een eigen afbeelding.", variant: "destructive" }); return; }
       const tp = existingPath.replace(/\.[^./]+$/, "") + ".jpg";
       const { error } = await supabase.storage.from("lesson-videos").upload(tp, thumb, {
@@ -456,7 +460,7 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
       });
       if (error) throw error;
       onChange({ ...meta, thumbnail_path: tp });
-      const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(tp, 3600);
+      const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(tp, PRIVATE_LINK_SECONDS);
       setThumbUrl(data?.signedUrl ?? null);
       toast({ title: "Thumbnail bijgewerkt" });
     } catch (e: any) {
@@ -476,7 +480,7 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
       const { error } = await supabase.storage.from("lesson-videos").upload(tp, file, { contentType: file.type, upsert: true });
       if (error) throw error;
       onChange({ ...meta, thumbnail_path: tp });
-      const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(tp, 3600);
+      const { data } = await supabase.storage.from("lesson-videos").createSignedUrl(tp, PRIVATE_LINK_SECONDS);
       setThumbUrl(data?.signedUrl ?? null);
       toast({ title: "Thumbnail geüpload" });
     } catch (err: any) {
@@ -540,7 +544,11 @@ function LessonVideoManagerInner({ value, onChange, folder, entityId }: Props) {
               playsInline
               poster={thumbUrl || undefined}
               className="w-full rounded-md aspect-video bg-black"
-              onError={() => toast({ title: "Video kan niet worden afgespeeld", description: "Formaat wordt niet ondersteund door de browser (probeer mp4/H.264).", variant: "destructive" })}
+              onLoadedMetadata={renewal.onLoadedMetadata}
+              onError={async (e) => {
+                if (await renewal.onError(e)) return;
+                toast({ title: "Video kan niet worden afgespeeld", description: "Formaat wordt niet ondersteund door de browser (probeer mp4/H.264).", variant: "destructive" });
+              }}
             />
           ) : (
             <div className="aspect-video bg-black/80 rounded-md animate-pulse" />

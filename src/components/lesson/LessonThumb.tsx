@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_LINK_SECONDS } from "@/lib/privateFiles";
 import { Video } from "lucide-react";
 
 interface Props {
@@ -16,7 +17,7 @@ export default function LessonThumb({ media, className = "" }: Props) {
   useEffect(() => {
     let cancelled = false;
     if (!thumbPath) { setUrl(null); return; }
-    supabase.storage.from("lesson-videos").createSignedUrl(thumbPath, 3600).then(({ data }) => {
+    supabase.storage.from("lesson-videos").createSignedUrl(thumbPath, PRIVATE_LINK_SECONDS).then(({ data }) => {
       if (!cancelled) setUrl(data?.signedUrl ?? null);
     });
     return () => { cancelled = true; };
@@ -27,7 +28,7 @@ export default function LessonThumb({ media, className = "" }: Props) {
   return (
     <div className={`relative w-20 h-12 rounded overflow-hidden bg-muted shrink-0 ${className}`}>
       {url ? (
-        <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
+        <img src={url} alt="" className="w-full h-full object-cover" />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
           <Video size={16} className="text-muted-foreground" />
