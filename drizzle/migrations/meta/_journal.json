@@ -43,6 +43,13 @@
       "when": 1798910212578,
       "tag": "0005_harden_roles_and_direct_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798919224750,
+      "tag": "0006_enforce_suspension_and_close_lookups",
+      "breakpoints": true
     }
   ]
 }
